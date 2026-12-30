@@ -1,0 +1,72 @@
+id: rust-comment-policy
+language: Rust
+severity: error
+message: Only file-level //! and function-level /// documentation is permitted.
+ignores: ["**/target/**", "**/vendor/**"]
+rule:
+  any:
+    - kind: block_comment
+    - kind: line_comment
+      not:
+        any:
+          - has: {kind: inner_doc_comment_marker}
+            inside: {kind: source_file}
+            not:
+              follows:
+                stopBy: end
+                not:
+                  any:
+                    - kind: line_comment
+                    - kind: inner_attribute_item
+                    - kind: shebang
+          - has: {kind: outer_doc_comment_marker}
+            precedes:
+              any:
+                - kind: function_item
+                - kind: function_signature_item
+              stopBy:
+                not:
+                  any:
+                    - kind: line_comment
+                    - kind: attribute_item
+---
+id: rust-public-function-doc
+language: Rust
+severity: error
+message: Document this public function with ///.
+ignores: ["**/target/**", "**/vendor/**"]
+rule:
+  kind: function_item
+  has:
+    kind: visibility_modifier
+    regex: '^pub$'
+  not:
+    follows:
+      kind: line_comment
+      has: {kind: outer_doc_comment_marker}
+      stopBy:
+        not: {kind: attribute_item}
+---
+id: rust-no-suppression
+language: Rust
+severity: error
+message: Remove lint suppression or alternative documentation attributes.
+ignores: ["**/target/**", "**/vendor/**"]
+rule:
+  kind: attribute
+  any:
+    - has:
+        kind: identifier
+        regex: '^(r#)?(allow|expect|doc)$'
+    - has:
+        kind: identifier
+        regex: '^(r#)?cfg_attr$'
+      regex: ',\s*(r#)?(allow|expect|doc)\s*[(=]'
+---
+id: rust-parse-error
+language: Rust
+severity: error
+message: Check invalid syntax or unsupported grammar.
+ignores: ["**/target/**", "**/vendor/**"]
+rule:
+  kind: ERROR
